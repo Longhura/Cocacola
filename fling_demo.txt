@@ -16,79 +16,120 @@ local StarterGui = game:GetService("StarterGui")
 -- // GUI CREATION // --
 local ScreenGui = Instance.new("ScreenGui")
 local Frame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
 local TextBox = Instance.new("TextBox")
 local FlingButton = Instance.new("TextButton")
 local ViewButtonOn = Instance.new("TextButton")
 local ViewButtonOff = Instance.new("TextButton")
 local FlingAllButton = Instance.new("TextButton")
 local CloseButton = Instance.new("TextButton")
+local StatusLabel = Instance.new("TextLabel")
 
 ScreenGui.Name = "SuperFlingGui"
 ScreenGui.Parent = Player:WaitForChild("PlayerGui")
 ScreenGui.ResetOnSpawn = false
 
 Frame.Parent = ScreenGui
-Frame.BackgroundColor3 = Color3.fromRGB(33, 33, 33)
-Frame.Position = UDim2.new(0.5, -110, 0.5, -100)
-Frame.Size = UDim2.new(0, 220, 0, 290)
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+Frame.Position = UDim2.new(0.5, -115, 0.85, -150)
+Frame.Size = UDim2.new(0, 230, 0, 180)
 Frame.Active = true
 Frame.Draggable = true
 Frame.BorderSizePixel = 0
+Frame.BorderColor3 = Color3.fromRGB(100, 150, 255)
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 8)
+UICorner.Parent = Frame
+
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Color = Color3.fromRGB(100, 150, 255)
+UIStroke.Thickness = 2
+UIStroke.Parent = Frame
+
+Title.Parent = Frame
+Title.BackgroundColor3 = Color3.fromRGB(100, 150, 255)
+Title.Position = UDim2.new(0, 0, 0, 0)
+Title.Size = UDim2.new(1, 0, 0, 25)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "SUPER FLING"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 14
+Title.BorderSizePixel = 0
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 8)
+TitleCorner.Parent = Title
+
+StatusLabel.Parent = Frame
+StatusLabel.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+StatusLabel.Position = UDim2.new(0.05, 0, 0.15, 0)
+StatusLabel.Size = UDim2.new(0.9, 0, 0.15, 0)
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.Text = "● Ready"
+StatusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+StatusLabel.TextSize = 12
+StatusLabel.BorderSizePixel = 0
 
 TextBox.Parent = Frame
-TextBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-TextBox.Position = UDim2.new(0.1, 0, 0.1, 0)
-TextBox.Size = UDim2.new(0.8, 0, 0.2, 0)
-TextBox.Font = Enum.Font.SourceSans
-TextBox.PlaceholderText = "Enter Username/Display Name"
+TextBox.BackgroundColor3 = Color3.fromRGB(45, 45, 65)
+TextBox.Position = UDim2.new(0.05, 0, 0.35, 0)
+TextBox.Size = UDim2.new(0.9, 0, 0.15, 0)
+TextBox.Font = Enum.Font.Gotham
+TextBox.PlaceholderText = "Username..."
+TextBox.PlaceholderColor3 = Color3.fromRGB(150, 150, 150)
 TextBox.Text = ""
-TextBox.TextColor3 = Color3.fromRGB(0, 0, 0)
-TextBox.TextSize = 14
+TextBox.TextColor3 = Color3.fromRGB(200, 200, 200)
+TextBox.TextSize = 12
+TextBox.BorderSizePixel = 0
 
+local TextBoxCorner = Instance.new("UICorner")
+TextBoxCorner.CornerRadius = UDim.new(0, 4)
+TextBoxCorner.Parent = TextBox
+
+-- Helper function for button styling
+local function StyleButton(btn, bgColor, text, size)
+    btn.BackgroundColor3 = bgColor
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 11
+    btn.BorderSizePixel = 0
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 4)
+    btnCorner.Parent = btn
+end
+
+-- FLING Button
 FlingButton.Parent = Frame
-FlingButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
-FlingButton.Position = UDim2.new(0.1, 0, 0.35, 0)
-FlingButton.Size = UDim2.new(0.8, 0, 0.25, 0)
-FlingButton.Font = Enum.Font.SourceSansBold
-FlingButton.Text = "☠️ DESTROY TARGET ☠️"
-FlingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-FlingButton.TextSize = 18
+FlingButton.Position = UDim2.new(0.05, 0, 0.55, 0)
+FlingButton.Size = UDim2.new(0.9, 0, 0.12, 0)
+StyleButton(FlingButton, Color3.fromRGB(220, 50, 60), "FLING", 11)
 
+-- VIEW ON Button
 ViewButtonOn.Parent = Frame
-ViewButtonOn.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
-ViewButtonOn.Position = UDim2.new(0.1, 0, 0.65, 0)
-ViewButtonOn.Size = UDim2.new(0.35, 0, 0.25, 0)
-ViewButtonOn.Font = Enum.Font.SourceSans
-ViewButtonOn.Text = "View On"
-ViewButtonOn.TextColor3 = Color3.fromRGB(255, 255, 255)
-ViewButtonOn.TextSize = 16
+ViewButtonOn.Position = UDim2.new(0.05, 0, 0.7, 0)
+ViewButtonOn.Size = UDim2.new(0.42, 0, 0.12, 0)
+StyleButton(ViewButtonOn, Color3.fromRGB(50, 150, 100), "VIEW ON", 10)
 
+-- VIEW OFF Button
 ViewButtonOff.Parent = Frame
-ViewButtonOff.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-ViewButtonOff.Position = UDim2.new(0.55, 0, 0.65, 0)
-ViewButtonOff.Size = UDim2.new(0.35, 0, 0.25, 0)
-ViewButtonOff.Font = Enum.Font.SourceSans
-ViewButtonOff.Text = "View Off"
-ViewButtonOff.TextColor3 = Color3.fromRGB(255, 255, 255)
-ViewButtonOff.TextSize = 16
+ViewButtonOff.Position = UDim2.new(0.53, 0, 0.7, 0)
+ViewButtonOff.Size = UDim2.new(0.42, 0, 0.12, 0)
+StyleButton(ViewButtonOff, Color3.fromRGB(180, 50, 50), "VIEW OFF", 10)
 
+-- FLING ALL Button
 FlingAllButton.Parent = Frame
-FlingAllButton.BackgroundColor3 = Color3.fromRGB(255, 150, 0)
-FlingAllButton.Position = UDim2.new(0.1, 0, 0.9, 0)
-FlingAllButton.Size = UDim2.new(0.65, 0, 0.25, 0)
-FlingAllButton.Font = Enum.Font.SourceSansBold
-FlingAllButton.Text = "⚡ FLING ALL ⚡"
-FlingAllButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-FlingAllButton.TextSize = 14
+FlingAllButton.Position = UDim2.new(0.05, 0, 0.85, 0)
+FlingAllButton.Size = UDim2.new(0.78, 0, 0.12, 0)
+StyleButton(FlingAllButton, Color3.fromRGB(255, 140, 0), "⚡ FLING ALL", 10)
 
+-- CLOSE Button
 CloseButton.Parent = Frame
-CloseButton.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
-CloseButton.Position = UDim2.new(0.78, 0, 0.9, 0)
-CloseButton.Size = UDim2.new(0.15, 0, 0.25, 0)
-CloseButton.Font = Enum.Font.SourceSansBold
-CloseButton.Text = "✕"
-CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-CloseButton.TextSize = 18
+CloseButton.Position = UDim2.new(0.86, 0, 0.85, 0)
+CloseButton.Size = UDim2.new(0.09, 0, 0.12, 0)
+StyleButton(CloseButton, Color3.fromRGB(100, 100, 100), "✕", 12)
 
 -- // VARIABLES & UTILS // --
 local FollowConnection = nil
@@ -97,6 +138,7 @@ local CurrentTarget = nil
 local FlingAllActive = false
 local FlingedPlayers = {}
 local FlingAllConnection = nil
+local FlingAllMode = false
 
 local function GetPlayer(Name)
     Name = Name:lower()
@@ -121,16 +163,23 @@ end
 
 local function ResetFlingAll()
     FlingAllActive = false
+    FlingAllMode = false
     if FlingAllConnection then
         FlingAllConnection:Disconnect()
         FlingAllConnection = nil
     end
     FlingedPlayers = {}
     StopFollowing()
-    Message("Fling All", "Stopped!", 3)
+    StatusLabel.Text = "● Ready"
+    StatusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+    Message("Fling All", "Stopped!", 3, false)
 end
 
-local function Message(_Title, _Text, Time)
+local function Message(_Title, _Text, Time, SkipInFlingAll)
+    -- Không hiển thị thông báo khi Fling All đang chạy (nếu SkipInFlingAll = true)
+    if FlingAllMode and SkipInFlingAll then
+        return
+    end
     StarterGui:SetCore("SendNotification", {Title = _Title, Text = _Text, Duration = Time})
 end
 
@@ -320,14 +369,19 @@ end
 -- // BUTTON CONNECTIONS // --
 
 FlingButton.MouseButton1Click:Connect(function()
+    if FlingAllActive then
+        Message("Error", "Stop Fling All first!", 2, false)
+        return
+    end
+    
     local targetName = TextBox.Text
     local targetPlayer = GetPlayer(targetName)
 
     if targetPlayer then
-        Message("FLING", "Target Locked: " .. targetPlayer.Name, 3)
+        Message("FLING", "Target: " .. targetPlayer.Name, 2, false)
         SkidFling(targetPlayer)
     else
-        Message("Error", "Invalid username", 5)
+        Message("Error", "Invalid username", 3, false)
     end
 end)
 
@@ -342,7 +396,7 @@ ViewButtonOn.MouseButton1Click:Connect(function()
         local cam = workspace.CurrentCamera
         cam.CameraSubject = targetPlayer.Character:FindFirstChild("Humanoid")
         
-        Message("Viewing", "Now spectating " .. targetPlayer.Name, 5)
+        Message("Viewing", "Spectating: " .. targetPlayer.Name, 2, false)
 
         -- Chống reset camera
         if CameraConnection then CameraConnection:Disconnect() end
@@ -355,7 +409,7 @@ ViewButtonOn.MouseButton1Click:Connect(function()
             end
         end)
     else
-        Message("Error", "Invalid target for viewing", 5)
+        Message("Error", "Invalid target", 2, false)
     end
 end)
 
@@ -368,7 +422,7 @@ ViewButtonOff.MouseButton1Click:Connect(function()
     
     local cam = workspace.CurrentCamera
     cam.CameraSubject = Player.Character:FindFirstChild("Humanoid")
-    Message("View Off", "Camera returned to you", 5)
+    Message("View Off", "Camera reset", 2, false)
 end)
 
 FlingAllButton.MouseButton1Click:Connect(function()
@@ -378,8 +432,11 @@ FlingAllButton.MouseButton1Click:Connect(function()
     end
     
     FlingAllActive = true
+    FlingAllMode = true
     FlingedPlayers = {}
-    Message("Fling All", "Starting Fling All Mode...", 3)
+    StatusLabel.Text = "⚡ FLING ALL ACTIVE"
+    StatusLabel.TextColor3 = Color3.fromRGB(255, 140, 0)
+    Message("Fling All", "Starting Fling All Mode...", 2, false)
     
     FlingAllConnection = RunService.Heartbeat:Connect(function()
         if not FlingAllActive then return end
@@ -389,7 +446,6 @@ FlingAllButton.MouseButton1Click:Connect(function()
         if nextTarget then
             if nextTarget.Character and nextTarget.Character:FindFirstChild("Humanoid") then
                 FlingedPlayers[nextTarget.UserId] = true
-                Message("Fling All", "Targeting: " .. nextTarget.Name, 2)
                 SkidFling(nextTarget)
                 task.wait(0.5)
             end
@@ -397,7 +453,6 @@ FlingAllButton.MouseButton1Click:Connect(function()
             -- Semua player sudah di-fling, reset dan mulai dari awal
             if next(FlingedPlayers) ~= nil then
                 FlingedPlayers = {}
-                Message("Fling All", "Restarting cycle...", 2)
             else
                 ResetFlingAll()
             end
@@ -412,5 +467,5 @@ CloseButton.MouseButton1Click:Connect(function()
         CameraConnection = nil
     end
     ScreenGui:Destroy()
-    Message("Script", "Closed Super Fling GUI", 3)
+    Message("Script", "GUI Closed", 2, false)
 end)
