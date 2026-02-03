@@ -1,0 +1,416 @@
+--[[ 
+    SUPER FLING GUI V2 
+    Features: 
+    - Auto-Follow Target Lock (Chống chạy/Noclip)
+    - Force Booster (Lực Fling cực mạnh)
+    - Velocity Prediction (Dự đoán hướng di chuyển)
+    - Anti-Collision (Chống xuyên/né)
+    - Camera Fix (Chống game reset camera)
+]]
+
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+
+-- // GUI CREATION // --
+local ScreenGui = Instance.new("ScreenGui")
+local Frame = Instance.new("Frame")
+local TextBox = Instance.new("TextBox")
+local FlingButton = Instance.new("TextButton")
+local ViewButtonOn = Instance.new("TextButton")
+local ViewButtonOff = Instance.new("TextButton")
+local FlingAllButton = Instance.new("TextButton")
+local CloseButton = Instance.new("TextButton")
+
+ScreenGui.Name = "SuperFlingGui"
+ScreenGui.Parent = Player:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+
+Frame.Parent = ScreenGui
+Frame.BackgroundColor3 = Color3.fromRGB(33, 33, 33)
+Frame.Position = UDim2.new(0.5, -110, 0.5, -100)
+Frame.Size = UDim2.new(0, 220, 0, 290)
+Frame.Active = true
+Frame.Draggable = true
+Frame.BorderSizePixel = 0
+
+TextBox.Parent = Frame
+TextBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+TextBox.Position = UDim2.new(0.1, 0, 0.1, 0)
+TextBox.Size = UDim2.new(0.8, 0, 0.2, 0)
+TextBox.Font = Enum.Font.SourceSans
+TextBox.PlaceholderText = "Enter Username/Display Name"
+TextBox.Text = ""
+TextBox.TextColor3 = Color3.fromRGB(0, 0, 0)
+TextBox.TextSize = 14
+
+FlingButton.Parent = Frame
+FlingButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+FlingButton.Position = UDim2.new(0.1, 0, 0.35, 0)
+FlingButton.Size = UDim2.new(0.8, 0, 0.25, 0)
+FlingButton.Font = Enum.Font.SourceSansBold
+FlingButton.Text = "☠️ DESTROY TARGET ☠️"
+FlingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+FlingButton.TextSize = 18
+
+ViewButtonOn.Parent = Frame
+ViewButtonOn.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+ViewButtonOn.Position = UDim2.new(0.1, 0, 0.65, 0)
+ViewButtonOn.Size = UDim2.new(0.35, 0, 0.25, 0)
+ViewButtonOn.Font = Enum.Font.SourceSans
+ViewButtonOn.Text = "View On"
+ViewButtonOn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ViewButtonOn.TextSize = 16
+
+ViewButtonOff.Parent = Frame
+ViewButtonOff.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+ViewButtonOff.Position = UDim2.new(0.55, 0, 0.65, 0)
+ViewButtonOff.Size = UDim2.new(0.35, 0, 0.25, 0)
+ViewButtonOff.Font = Enum.Font.SourceSans
+ViewButtonOff.Text = "View Off"
+ViewButtonOff.TextColor3 = Color3.fromRGB(255, 255, 255)
+ViewButtonOff.TextSize = 16
+
+FlingAllButton.Parent = Frame
+FlingAllButton.BackgroundColor3 = Color3.fromRGB(255, 150, 0)
+FlingAllButton.Position = UDim2.new(0.1, 0, 0.9, 0)
+FlingAllButton.Size = UDim2.new(0.65, 0, 0.25, 0)
+FlingAllButton.Font = Enum.Font.SourceSansBold
+FlingAllButton.Text = "⚡ FLING ALL ⚡"
+FlingAllButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+FlingAllButton.TextSize = 14
+
+CloseButton.Parent = Frame
+CloseButton.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+CloseButton.Position = UDim2.new(0.78, 0, 0.9, 0)
+CloseButton.Size = UDim2.new(0.15, 0, 0.25, 0)
+CloseButton.Font = Enum.Font.SourceSansBold
+CloseButton.Text = "✕"
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.TextSize = 18
+
+-- // VARIABLES & UTILS // --
+local FollowConnection = nil
+local CameraConnection = nil
+local CurrentTarget = nil
+local FlingAllActive = false
+local FlingedPlayers = {}
+local FlingAllConnection = nil
+
+local function GetPlayer(Name)
+    Name = Name:lower()
+    for _, x in next, Players:GetPlayers() do
+        if x ~= Player then
+            if x.Name:lower():match("^" .. Name) or x.DisplayName:lower():match("^" .. Name) then
+                return x
+            end
+        end
+    end
+    return nil
+end
+
+local function GetNextUnflingedPlayer()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= Player and not FlingedPlayers[player.UserId] then
+            return player
+        end
+    end
+    return nil
+end
+
+local function ResetFlingAll()
+    FlingAllActive = false
+    if FlingAllConnection then
+        FlingAllConnection:Disconnect()
+        FlingAllConnection = nil
+    end
+    FlingedPlayers = {}
+    StopFollowing()
+    Message("Fling All", "Stopped!", 3)
+end
+
+local function Message(_Title, _Text, Time)
+    StarterGui:SetCore("SendNotification", {Title = _Title, Text = _Text, Duration = Time})
+end
+
+-- // TARGET LOCK & FOLLOW LOGIC // --
+local function StartFollowing(myRoot, targetRoot)
+    if FollowConnection then FollowConnection:Disconnect() end
+    FollowConnection = RunService.Heartbeat:Connect(function()
+        if myRoot and targetRoot and targetRoot.Parent then
+            -- Bám dính vào vị trí target mỗi frame
+            myRoot.CFrame = targetRoot.CFrame
+            Player.Character:SetPrimaryPartCFrame(targetRoot.CFrame)
+            
+            -- Reset vận tốc để tránh bị văng ngược lại quá xa khi chưa chạm
+            myRoot.Velocity = Vector3.new(0,0,0) 
+            myRoot.RotVelocity = Vector3.new(0,0,0)
+        end
+    end)
+end
+
+local function StopFollowing()
+    if FollowConnection then 
+        FollowConnection:Disconnect() 
+        FollowConnection = nil 
+    end
+end
+
+-- // MAIN FLING FUNCTION // --
+local function SkidFling(TargetPlayer)
+    local Character = Player.Character
+    local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
+    local RootPart = Humanoid and Humanoid.RootPart
+
+    local TCharacter = TargetPlayer.Character
+    local THumanoid = TCharacter and TCharacter:FindFirstChildOfClass("Humanoid")
+    local TRootPart = THumanoid and THumanoid.RootPart
+    local THead = TCharacter and TCharacter:FindFirstChild("Head")
+    local Accessory = TCharacter and TCharacter:FindFirstChildOfClass("Accessory")
+    local Handle = Accessory and Accessory:FindFirstChild("Handle")
+
+    if Character and Humanoid and RootPart then
+        -- Lưu vị trí cũ để quay lại sau khi fling
+        if RootPart.Velocity.Magnitude < 50 then
+            getgenv().OldPos = RootPart.CFrame
+        end
+        if not getgenv().OldPos then getgenv().OldPos = RootPart.CFrame end
+
+        if THumanoid and THumanoid.Sit then
+            return Message("Error", "Target is sitting (Anti-Sit detected)", 5)
+        end
+        
+        -- Camera focus vào mục tiêu
+        if THead then
+            workspace.CurrentCamera.CameraSubject = THead
+        elseif Handle then
+            workspace.CurrentCamera.CameraSubject = Handle
+        else
+            workspace.CurrentCamera.CameraSubject = THumanoid
+        end
+
+        if not TCharacter:FindFirstChildWhichIsA("BasePart") then return end
+
+        -- [UPGRADE 4] Chống Anti-Collision & Massless Bug
+        for _, part in ipairs(Character:GetDescendants()) do 
+            if part:IsA("BasePart") then 
+                part.CanCollide = true 
+                part.Massless = false 
+            end 
+        end 
+        
+        -- Force target collision (nếu game cho phép thay đổi client-side physics của target)
+        for _, part in ipairs(TCharacter:GetDescendants()) do 
+            if part:IsA("BasePart") then 
+                part.CanCollide = true 
+            end 
+        end 
+
+        local function FPos(BasePart, Pos, Ang)
+            -- Apply vị trí và góc quay
+            RootPart.CFrame = CFrame.new(BasePart.Position) * Pos * Ang
+            Character:SetPrimaryPartCFrame(CFrame.new(BasePart.Position) * Pos * Ang)
+            
+            -- [UPGRADE 2] Tăng lực đẩy (Force Booster)
+            RootPart.Velocity = Vector3.new(9e9, 9e9, 9e9) -- Lực đẩy cực đại
+            RootPart.RotVelocity = Vector3.new(9e9, 9e9, 9e9) -- Lực xoay cực đại
+        end
+
+        local function SFBasePart(BasePart)
+            local TimeToWait = 2
+            local Time = tick()
+            local Angle = 0
+
+            -- [UPGRADE 1] Kích hoạt chế độ bám đuổi (Target Lock)
+            StartFollowing(RootPart, BasePart)
+
+            repeat
+                if RootPart and THumanoid then
+                    if BasePart.Velocity.Magnitude < 50 then
+                        Angle = Angle + 100
+                        
+                        -- [UPGRADE 3] Tracking & Prediction logic
+                        -- Thay vì fix cứng vị trí, ta dự đoán hướng di chuyển của mục tiêu
+                        local predict = BasePart.Velocity * 0.1 -- Dự đoán vị trí tiếp theo
+                        
+                        -- Tạm dừng Follow để Fling đánh vào (Micro-stutter fling)
+                        StopFollowing() 
+                        
+                        FPos(BasePart, CFrame.new(predict.X, 1.5, predict.Z) + THumanoid.MoveDirection * BasePart.Velocity.Magnitude / 1.25, CFrame.Angles(math.rad(Angle), 0, 0))
+                        task.wait()
+                        
+                        FPos(BasePart, CFrame.new(predict.X, -1.5, predict.Z) + THumanoid.MoveDirection * BasePart.Velocity.Magnitude / 1.25, CFrame.Angles(math.rad(Angle), 0, 0))
+                        task.wait()
+                        
+                        -- Tiếp tục bám đuổi
+                        StartFollowing(RootPart, BasePart)
+                        task.wait() 
+                    else
+                        -- Logic cũ khi vận tốc lớn (được boost lực)
+                        StopFollowing()
+                        Angle = Angle + 100
+                        FPos(BasePart, CFrame.new(0, 1.5, 0) + THumanoid.MoveDirection, CFrame.Angles(math.rad(Angle), 0, 0))
+                        task.wait()
+                        FPos(BasePart, CFrame.new(0, -1.5, 0) + THumanoid.MoveDirection, CFrame.Angles(math.rad(Angle), 0, 0))
+                        task.wait()
+                    end
+                else
+                    break
+                end
+            until BasePart.Velocity.Magnitude > 1000 -- Tăng ngưỡng văng
+            or BasePart.Parent ~= TargetPlayer.Character 
+            or TargetPlayer.Parent ~= Players 
+            or not TargetPlayer.Character == TCharacter 
+            or THumanoid.Sit 
+            or Humanoid.Health <= 0 
+            or tick() > Time + TimeToWait
+        end
+        
+        workspace.FallenPartsDestroyHeight = 0/0
+        
+        local BV = Instance.new("BodyVelocity")
+        BV.Name = "ForceVel"
+        BV.Parent = RootPart
+        -- [UPGRADE 2] Max Force BodyVelocity
+        BV.Velocity = Vector3.new(1e9, 1e9, 1e9)
+        BV.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+        
+        Humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
+        
+        if TRootPart and THead then
+            if (TRootPart.CFrame.p - THead.CFrame.p).Magnitude > 5 then
+                SFBasePart(THead)
+            else
+                SFBasePart(TRootPart)
+            end
+        elseif TRootPart and not THead then
+            SFBasePart(TRootPart)
+        elseif not TRootPart and THead then
+            SFBasePart(THead)
+        elseif not TRootPart and not THead and Accessory and Handle then
+            SFBasePart(Handle)
+        else
+            return Message("Error", "Target has no physics parts", 5)
+        end
+        
+        BV:Destroy()
+        StopFollowing() -- Dừng bám đuổi
+        Humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, true)
+        workspace.CurrentCamera.CameraSubject = Humanoid
+        
+        -- Reset Character về vị trí cũ
+        repeat
+            RootPart.CFrame = getgenv().OldPos * CFrame.new(0, .5, 0)
+            Character:SetPrimaryPartCFrame(getgenv().OldPos * CFrame.new(0, .5, 0))
+            Humanoid:ChangeState("GettingUp")
+            table.foreach(Character:GetChildren(), function(_, x)
+                if x:IsA("BasePart") then
+                    x.Velocity, x.RotVelocity = Vector3.new(), Vector3.new()
+                end
+            end)
+            task.wait()
+        until (RootPart.Position - getgenv().OldPos.p).Magnitude < 25
+        workspace.FallenPartsDestroyHeight = workspace.FallenPartsDestroyHeight -- Reset gravity
+    else
+        return Message("Error", "Your character is invalid", 5)
+    end
+end
+
+-- // BUTTON CONNECTIONS // --
+
+FlingButton.MouseButton1Click:Connect(function()
+    local targetName = TextBox.Text
+    local targetPlayer = GetPlayer(targetName)
+
+    if targetPlayer then
+        Message("FLING", "Target Locked: " .. targetPlayer.Name, 3)
+        SkidFling(targetPlayer)
+    else
+        Message("Error", "Invalid username", 5)
+    end
+end)
+
+ViewButtonOn.MouseButton1Click:Connect(function()
+    local targetName = TextBox.Text
+    local targetPlayer = GetPlayer(targetName)
+
+    if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("Humanoid") then
+        CurrentTarget = targetPlayer
+        
+        -- [UPGRADE 5] Camera Locking Advanced
+        local cam = workspace.CurrentCamera
+        cam.CameraSubject = targetPlayer.Character:FindFirstChild("Humanoid")
+        
+        Message("Viewing", "Now spectating " .. targetPlayer.Name, 5)
+
+        -- Chống reset camera
+        if CameraConnection then CameraConnection:Disconnect() end
+        CameraConnection = cam:GetPropertyChangedSignal("CameraSubject"):Connect(function()
+            if CurrentTarget and CurrentTarget.Character then
+               local hum = CurrentTarget.Character:FindFirstChild("Humanoid")
+               if hum and cam.CameraSubject ~= hum then
+                   cam.CameraSubject = hum
+               end
+            end
+        end)
+    else
+        Message("Error", "Invalid target for viewing", 5)
+    end
+end)
+
+ViewButtonOff.MouseButton1Click:Connect(function()
+    CurrentTarget = nil
+    if CameraConnection then 
+        CameraConnection:Disconnect() 
+        CameraConnection = nil
+    end
+    
+    local cam = workspace.CurrentCamera
+    cam.CameraSubject = Player.Character:FindFirstChild("Humanoid")
+    Message("View Off", "Camera returned to you", 5)
+end)
+
+FlingAllButton.MouseButton1Click:Connect(function()
+    if FlingAllActive then
+        ResetFlingAll()
+        return
+    end
+    
+    FlingAllActive = true
+    FlingedPlayers = {}
+    Message("Fling All", "Starting Fling All Mode...", 3)
+    
+    FlingAllConnection = RunService.Heartbeat:Connect(function()
+        if not FlingAllActive then return end
+        
+        local nextTarget = GetNextUnflingedPlayer()
+        
+        if nextTarget then
+            if nextTarget.Character and nextTarget.Character:FindFirstChild("Humanoid") then
+                FlingedPlayers[nextTarget.UserId] = true
+                Message("Fling All", "Targeting: " .. nextTarget.Name, 2)
+                SkidFling(nextTarget)
+                task.wait(0.5)
+            end
+        else
+            -- Semua player sudah di-fling, reset dan mulai dari awal
+            if next(FlingedPlayers) ~= nil then
+                FlingedPlayers = {}
+                Message("Fling All", "Restarting cycle...", 2)
+            else
+                ResetFlingAll()
+            end
+        end
+    end)
+end)
+
+CloseButton.MouseButton1Click:Connect(function()
+    ResetFlingAll()
+    if CameraConnection then 
+        CameraConnection:Disconnect() 
+        CameraConnection = nil
+    end
+    ScreenGui:Destroy()
+    Message("Script", "Closed Super Fling GUI", 3)
+end)
